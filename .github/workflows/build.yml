@@ -113,7 +113,7 @@ jobs:
             adb logcat -c
             adb shell monkey -p com.sec.android.app.myfiles -c android.intent.category.LAUNCHER 1
             sleep 8
-            python3 tools/permission_smoke.py
+            python3 tools/permission_smoke.py || { adb logcat -d > logcat.txt; adb exec-out screencap -p > smoke.png; grep -A 30 "FATAL EXCEPTION" logcat.txt || true; exit 1; }
             sleep 5
             adb exec-out screencap -p > smoke.png
             adb logcat -d > logcat.txt

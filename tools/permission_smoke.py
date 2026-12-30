@@ -50,19 +50,29 @@ if pt:
 else:
     print('no notification dialog (already granted?)')
 
-# All-files-access settings should now be open; grant and go back.
+# All-files-access settings should now be open; wait for it, grant, back.
+pt = wait_for(['All files access', 'Allow access to manage all files',
+               'Files and media'], 'settings', tries=8)
+print('settings page:', pt)
 print(sh('adb', 'shell', 'appops', 'set', '--uid',
          'com.sec.android.app.myfiles', 'MANAGE_EXTERNAL_STORAGE', 'allow'))
+print('appops:', sh('adb', 'shell', 'appops', 'get',
+                    'com.sec.android.app.myfiles', 'MANAGE_EXTERNAL_STORAGE'))
 time.sleep(1)
 sh('adb', 'shell', 'input', 'keyevent', '4')  # BACK -> onActivityResult
 time.sleep(4)
 
 pt = wait_for(['Downloads'], 'home')
 if not pt:
-    # Maybe still on settings toggle page: tap switch-like row then back.
-    sh('adb', 'shell', 'input', 'keyevent', '4')
-    time.sleep(3)
-    pt = wait_for(['Downloads'], 'home2', tries=6)
+    # Blank title-only screen seen in CI: relaunch and wait longer
+    # (first storage scan can lag on the emulator).
+    print('home not reached, relaunching; focus:',
+          sh('adb', 'shell', 'dumpsys', 'window', 'windows')
+          .split('mCurrentFocus=')[-1][:120])
+    sh('adb', 'shell', 'monkey', '-p', 'com.sec.android.app.myfiles',
+       '-c', 'android.intent.category.LAUNCHER', '1')
+    time.sleep(6)
+    pt = wait_for(['Downloads'], 'home2', tries=15)
 if not pt:
     raise SystemExit('FAIL: home (Downloads) not reached after permission flow')
 print('OK: permission flow completed, home reached')
