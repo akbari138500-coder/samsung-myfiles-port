@@ -127,7 +127,7 @@ jobs:
             adb shell pidof com.sec.android.app.myfiles || { echo "FAIL: dead on relaunch"; exit 1; }
             echo "OK: alive after launch + relaunch"
             echo "=== seeded delete test ==="
-            python3 tools/delete_smoke.py smoke-delete.txt
+            python3 tools/delete_smoke.py smoke-delete.txt || { adb logcat -d > logcat.txt; adb exec-out screencap -p > smoke-after-delete.png; adb shell pidof com.sec.android.app.myfiles || echo "myfiles process DEAD"; grep -B5 -A 40 "FATAL EXCEPTION" logcat.txt || true; adb shell ls -la /sdcard/Download /sdcard/.MyFilesTrash 2>&1 | head -20; exit 1; }
             adb shell "test ! -e /sdcard/Download/smoke-delete.txt && echo VERIFIED-GONE"
             adb exec-out screencap -p > smoke-after-delete.png
             adb logcat -d > logcat.txt
