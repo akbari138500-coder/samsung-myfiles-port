@@ -75,7 +75,7 @@ if not pt:
 tap(pt)
 
 # Confirm dialog: Move to trash / Delete / OK (not Cancel)
-pt = wait_for(['Move to trash', 'Delete', 'OK'], 'confirm')
+pt = wait_for(['Move to Trash', 'Move to trash', 'Delete', 'OK'], 'confirm')
 if not pt:
     raise SystemExit('FAIL: delete confirm button not found')
 tap(pt)
