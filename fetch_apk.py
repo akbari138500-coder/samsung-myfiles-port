@@ -44,17 +44,10 @@ try:
 except Exception as e:
     print(page, 'ERR', e)
 
-# 2) apkcombo / apkpure direct (latest)
-for u in ['https://apkcombo.com/samsung-my-files/com.sec.android.app.myfiles/download/apk',
-          'https://d.apkpure.com/b/APK/com.sec.android.app.myfiles?version=latest']:
-    try:
-        r = get(u); data = r.read()
-        print(u, r.status, len(data), r.headers.get_content_type())
-        if save(data, u): sys.exit(0)
-    except Exception as e:
-        print(u, 'ERR', e)
+# NOTE: apkcombo/apkpure/uptodown only carry <=15.6.03.3 (apkpure latest
+# was 15.6.01.22 in CI 2026-12-30), older than Galaxy Store, so skipped.
 
-# 3) Galaxy Store stub API (official; stable 15.6.03.3 as of 2026-12-30)
+# 2) Galaxy Store stub API (official; stable 15.6.03.3 as of 2026-12-30)
 q = urllib.parse.urlencode(dict(
     appId='com.sec.android.app.myfiles',
     callerId='com.sec.android.app.samsungapps', deviceId='SM-S948B',
