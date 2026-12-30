@@ -69,9 +69,21 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: SamsungMyFiles-port
+      - name: Fetch Gallery port APK (co-install conflict regression)
+        # Gallery owns authorities secmedia/sectrash; MyFiles stubs use
+        # secmedia.myfiles/sectrash.myfiles. Smoke installs BOTH, Gallery
+        # first (the order that rejected MyFiles deletefix on device).
+        # Picofile link expires ~2027-01-29; re-upload + update slug/hash.
+        run: |
+          URL=$(curl -s -X POST https://www.picofile.com/api/f/sFZI228KHV/generate-link | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])')
+          curl -sL "$URL" -o gallery.zip
+          unzip -o gallery.zip
+          echo "4036ffde37ea03f1eb095589ec68a70f4269159613af05209e158028366128e5  SamsungGallery-16.0.00.47-port-v2-optimized.apk" | sha256sum -c -
+          ls -l SamsungGallery-16.0.00.47-port-v2-optimized.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -88,15 +100,21 @@ jobs:
           disable-animations: true
           script: |
             ls -l SamsungMyFiles-*-port.apk; cat source.txt
-            adb install -r -g SamsungMyFiles-*-port.apk
-            adb shell pm list packages | grep myfiles
-            adb shell appops set --uid com.sec.android.app.myfiles MANAGE_EXTERNAL_STORAGE allow || true
+            echo "=== co-install: Gallery first, then MyFiles ==="
+            adb install SamsungGallery-16.0.00.47-port-v2-optimized.apk
+            adb install -r SamsungMyFiles-*-port.apk
+            adb shell pm list packages | grep -E 'myfiles|gallery3d'
+            adb shell dumpsys package providers | grep -E 'secmedia|sectrash' | sort -u || true
+            echo "OK: Gallery + MyFiles co-installed"
             adb shell mkdir -p /sdcard/Download /sdcard/Documents
             adb shell "echo hello > /sdcard/Download/smoke-test.txt"
+            adb shell "echo delete-me > /sdcard/Download/smoke-delete.txt"
             adb shell "echo doc > /sdcard/Documents/smoke-doc.txt"
             adb logcat -c
             adb shell monkey -p com.sec.android.app.myfiles -c android.intent.category.LAUNCHER 1
-            sleep 20
+            sleep 8
+            python3 tools/permission_smoke.py
+            sleep 5
             adb exec-out screencap -p > smoke.png
             adb logcat -d > logcat.txt
             grep -A 40 "FATAL EXCEPTION" logcat.txt || true
@@ -108,10 +126,18 @@ jobs:
             sleep 10
             adb shell pidof com.sec.android.app.myfiles || { echo "FAIL: dead on relaunch"; exit 1; }
             echo "OK: alive after launch + relaunch"
+            echo "=== seeded delete test ==="
+            python3 tools/delete_smoke.py smoke-delete.txt
+            adb shell "test ! -e /sdcard/Download/smoke-delete.txt && echo VERIFIED-GONE"
+            adb exec-out screencap -p > smoke-after-delete.png
+            adb logcat -d > logcat.txt
+            if grep -q "FATAL EXCEPTION" logcat.txt; then echo "FAIL: crash during delete"; exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-evidence
           path: |
             smoke.png
+            smoke-after-delete.png
+            ui-*.xml
             logcat.txt

@@ -262,7 +262,9 @@ def default_body(cls, name, params, ret, is_static, is_interface):
                 '    invoke-direct {v0}, Landroid/os/Bundle;-><init>()V',
                 '    return-object v0']
     if ret == 'Landroid/net/Uri;':
-        return ['    const-string v0, "content://secmedia"',
+        # .myfiles: plain secmedia is Gallery-owned (install conflict);
+        # stub Uri defaults must resolve to our PortProvider.
+        return ['    const-string v0, "content://secmedia.myfiles"',
                 '    invoke-static {v0}, Landroid/net/Uri;->parse'
                 '(Ljava/lang/String;)Landroid/net/Uri;',
                 '    move-result-object v0', '    return-object v0']
