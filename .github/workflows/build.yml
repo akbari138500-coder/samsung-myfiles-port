@@ -50,7 +50,7 @@ jobs:
             PASS=smyfilesport
             echo "::warning::Ephemeral CI keystore; save port.jks artifact as KEYSTORE_B64 secret."
           fi
-          OUT="SamsungMyFiles-${VER}-port.apk"
+          export OUT="SamsungMyFiles-${VER}-port.apk"
           echo "OUT=$OUT" >> $GITHUB_ENV
           ./build-tools/apksigner sign --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --ks port.jks --ks-pass pass:$PASS --key-pass pass:$PASS --out "$OUT" aligned.apk
           ./build-tools/apksigner verify --verbose "$OUT"
