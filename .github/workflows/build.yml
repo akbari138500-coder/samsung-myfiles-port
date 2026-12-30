@@ -77,11 +77,11 @@ jobs:
         # Gallery owns authorities secmedia/sectrash; MyFiles stubs use
         # secmedia.myfiles/sectrash.myfiles. Smoke installs BOTH, Gallery
         # first (the order that rejected MyFiles deletefix on device).
-        # Picofile link expires ~2027-01-29; re-upload + update slug/hash.
+        # Fixture release asset (picofile generate-link returns empty
+        # from CI runners; picofile copy: /f/sFZI228KHV, exp ~2027-01-29).
         run: |
-          URL=$(curl -s -X POST https://www.picofile.com/api/f/sFZI228KHV/generate-link | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])')
-          curl -sL "$URL" -o gallery.zip
-          unzip -o gallery.zip
+          curl -sL --retry 3 -o SamsungGallery-16.0.00.47-port-v2-optimized.apk \
+            https://github.com/akbari138500-coder/samsung-myfiles-port/releases/download/gallery-co-install-fixture/SamsungGallery-16.0.00.47-port-v2-optimized.apk
           echo "4036ffde37ea03f1eb095589ec68a70f4269159613af05209e158028366128e5  SamsungGallery-16.0.00.47-port-v2-optimized.apk" | sha256sum -c -
           ls -l SamsungGallery-16.0.00.47-port-v2-optimized.apk
       - name: Enable KVM
