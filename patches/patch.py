@@ -146,6 +146,24 @@ def fix_sem_field(m):
         return f'{indent}const-wide/16 {reg}, 0x0'
     return f'{indent}const/4 {reg}, 0x0'
 
+# API-36-only Notification.Builder.setShortCriticalText (Live Updates):
+# Samsung's bundled NotificationCompat calls it unguarded (base minSdk
+# 36); on API <=35 it throws NoSuchMethodError inside
+# OperationService.onStartCommand before startForeground(), killing the
+# process and the file operation (CI smoke 2026-12-30). No-op it,
+# returning the receiver when the result is used.
+SHORT_CRITICAL = re.compile(
+    r'(?P<indent>[ ]*)invoke-virtual \{(?P<recv>[vp]\d+), [vp]\d+\}, '
+    r'Landroid/app/Notification\$Builder;->setShortCriticalText'
+    r'\(Ljava/lang/String;\)Landroid/app/Notification\$Builder;\n'
+    r'(?P<move>[ ]*move-result-object (?P<mreg>[vp]\d+)\n)?')
+
+def fix_short_critical(m):
+    if m.group('mreg'):
+        return (f"{m.group('indent')}move-object {m.group('mreg')}, "
+                f"{m.group('recv')}\n")
+    return f"{m.group('indent')}nop\n"
+
 changed = 0
 for d in smali_dirs:
     for dp, _, fs in os.walk(os.path.join(root, d)):
@@ -163,6 +181,7 @@ for d in smali_dirs:
                            f"{sem_value(m.group('field'))}"), t)
             t = SEM_CALL.sub(fix_sem_call, t)
             t = SEM_FIELD_ACCESS.sub(fix_sem_field, t)
+            t = SHORT_CRITICAL.sub(fix_short_critical, t)
             if t != orig:
                 open(p, 'w').write(t)
                 changed += 1
