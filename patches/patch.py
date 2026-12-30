@@ -35,8 +35,21 @@ if 'requestLegacyExternalStorage' not in s:
     s = s.replace('<application ', '<application android:requestLegacyExternalStorage="true" ', 1)
 if 'largeHeap' not in s:
     s = s.replace('<application ', '<application android:largeHeap="true" ', 1)
-# values-v37 resources can break apktool/aapt on older toolchains
-print('manifest patched; sharedUserId left:', 'sharedUserId' in s)
+# StorageMonitorReceiver casts Context.getSystemService(sepunion) to
+# SemEventDelegationManager (null on non-Samsung) and crashes the process
+# on launch (CI smoke 2026-12-30). It only delegates storage events to
+# Samsung SEP union; disabling it keeps core file browsing intact.
+def _disable_storage_monitor(m):
+    tag = m.group(0)
+    if 'StorageMonitorReceiver' in tag:
+        if 'android:enabled=' in tag:
+            tag = re.sub(r'android:enabled="[^"]*"', 'android:enabled="false"', tag)
+        else:
+            tag = tag.replace('<receiver ', '<receiver android:enabled="false" ', 1)
+    return tag
+s = re.sub(r'<receiver\b[^>]*>', _disable_storage_monitor, s)
+print('manifest patched; sharedUserId left:', 'sharedUserId' in s,
+      'storageMonitor disabled:', 'StorageMonitorReceiver' in s)
 open(manifest, 'w').write(s)
 
 # --- Locale shrink: keep fa + en (+ default + non-locale qualifiers) ---
