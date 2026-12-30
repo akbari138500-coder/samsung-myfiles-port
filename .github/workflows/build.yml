@@ -87,9 +87,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            APK=$(ls SamsungMyFiles-*-port.apk)
-            ls -l "$APK"; cat source.txt
-            adb install -r -g "$APK"
+            ls -l SamsungMyFiles-*-port.apk; cat source.txt
+            adb install -r -g SamsungMyFiles-*-port.apk
             adb shell pm list packages | grep myfiles
             adb shell appops set --uid com.sec.android.app.myfiles MANAGE_EXTERNAL_STORAGE allow || true
             adb shell mkdir -p /sdcard/Download /sdcard/Documents
